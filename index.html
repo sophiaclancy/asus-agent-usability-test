@@ -619,6 +619,10 @@ function gradeHTML(){
  <p class="note">Scores fill in on their own as she goes. Tap a number to override it, tap it again to go back to auto. Confidence never counts as a score.</p>`;
 }
 function summary(){
+ const o=summaryRaw(), first=['person','version','total /12','band','judgment /8','friction /4',...GRADE.map((x,i)=>'M'+(i+1)+' '+x.name),'good friction moments','bad friction moments','friction log','spot it on another page (her words)','slowdown felt'];
+ const out={}; first.forEach(k=>{if(k in o)out[k]=o[k];}); Object.keys(o).forEach(k=>{if(!(k in out))out[k]=o[k];}); return out;
+}
+function summaryRaw(){
  const s2=S.s2,c=S.s3,r=S.s4;
  const lv=['none','nudge','what’s off','copy','show answer'][s2.maxLevel];
  const pc=plantedCaught();
@@ -945,7 +949,7 @@ function fac(){
  <h4>Concept probes · static, reaction only</h4><div class="grid2"><button class="btn sm" data-act="probe" data-p="refs">Refs → taste words</button><button class="btn sm" data-act="probe" data-p="explore">Explore one more</button><button class="btn sm" data-act="probe" data-p="taste">Her taste file</button></div>
  <h4>Auto-filled score sheet</h4><div class="kv">${Object.entries(o).map(([k,v])=>`<span>${esc(k)}</span><b class="${sug(k)?'sugg':''}">${esc(v)}</b>`).join('')}</div>
  <p class="note">Everything she tapped, for reference. The grading above is what counts.</p>
- <div class="grid2" style="margin-top:10px"><button class="btn sm" data-act="copycsv">Copy row as CSV</button><button class="btn sm" data-act="dl">Download all (${all.length})</button></div>
+ <div class="grid2" style="margin-top:10px"><button class="btn sm" data-act="copycsv">Copy row for score sheet</button><button class="btn sm" data-act="dl">Download all (${all.length})</button></div>
  <h4>Event log</h4><div class="ev">${S.events.map(e=>`${String(e.t).padStart(4,' ')}s  ${e.st}  ${esc(e.type)}${e.detail?' · '+esc(e.detail):''}`).join('<br>')||'nothing yet'}</div>
  </div></div>`;
 }
@@ -1042,7 +1046,7 @@ document.addEventListener('click',e=>{
   jump(){jump(d.s);return 'nr';},
   reset(){if(confirm('Reset for the next person? This session is saved first.')){saveSession();const pid=S.pid,v=S.version;S=fresh();S.pid=pid;S.version=v;}},
   probe(){S.probe=d.p||null;if(d.p)ev('probe shown',d.p);},
-  copycsv(){const o=summary();const txt=Object.keys(o).map(k=>`"${k}"`).join(',')+'\n'+csvRow(o);navigator.clipboard.writeText(txt).then(()=>toast('Copied. Paste it into the score sheet.'),()=>toast('Copy failed. Use Download instead.'));return 'nr';},
+  copycsv(){saveSession();const o=summary();const txt=Object.values(o).map(v=>String(v).replace(/[\t\n\r]+/g,' ')).join('\t');navigator.clipboard.writeText(txt).then(()=>toast('Copied. Click the first empty cell in column A of the score sheet and paste.'),()=>toast('Copy failed. Use Download all instead.'));return 'nr';},
   dl(){saveSession();const all=JSON.parse(localStorage.getItem('proart-sessions')||'[]');const keys=Object.keys(summary());const csv=[keys.map(k=>`"${k}"`).join(','),...all.map(o=>keys.map(k=>`"${String(o[k]??'').replace(/"/g,'""')}"`).join(','))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='proart-agent-sessions.csv';a.click();return 'nr';},
  };
  if(A[a]){const r=A[a](); if(r!=='nr') render();}
